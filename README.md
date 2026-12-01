@@ -40,11 +40,9 @@ Sebelum memulai coding, ada baiknya untuk memperbarui data di lokal dengan cara:
 
 ## Deployment
 Sudah selesai codingnya? waktunya deployment!
-- Gunakan commit message yang clear
-- Sebelum deploy, silahkan ke file app.json > lalu naikkan versinya, misal jika sekarang versi 1.1.1 maka selanjutnya versi 1.1.2 (jangan pernah lupa!)
 - Buat branch Anda sendiri dengan cara <code>git checkout -b [nama-branch]</code>
 - Jalankan <code>git add .</code>
-- Lalu <code>git commit -m [pesan commit]</code>
+- Lalu <code>git commit -m [pesan commit]</code>, gunakan commit message yang clear
 - Push ke github dengan cara <code>git push -u [nama-branch]</code>
 - Jika sudah, silahkan buat PR (Pull Request) di github dan akan direview
 

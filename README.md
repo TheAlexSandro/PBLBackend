@@ -22,6 +22,7 @@ Anda harus membuat environment dulu agar aplikasi bekerja dengan baik di lokal
 - Buka CMD/Terminal
 - Buka folder proyek dengan <code>cd [folder path]</code>
 - Jalankan <code>npm install</code> di terminal komputer Anda
+- Untuk file <code>.env</code>, silahkan hubungi saya melalui Telegram
 
 Buka proyeknya di VSCode dengan cara jalankan <code>code .</code> di terminal
 
@@ -45,6 +46,9 @@ Sudah selesai codingnya? waktunya deployment!
 - Lalu <code>git commit -m [pesan commit]</code>, gunakan commit message yang clear
 - Push ke github dengan cara <code>git push -u [nama-branch]</code>
 - Jika sudah, silahkan buat PR (Pull Request) di github dan akan direview
+
+## Kontak
+<a href="https://telegram.me/kcpix" target="_blank"><img src="https://storage.letterto.site/assets/telegram-svgrepo-com.svg" width="50" align="middle" alt="Telegram Logo" /></a>
 
 ## Thanks
 Terimakasih telah ikut membantu berkontribusi dalam proyek ini, mari kita membuat proyek tetap hidup dan mudah bagi semua orang.

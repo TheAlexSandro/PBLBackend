@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="http://pblsmekensa.pages.dev/" target="_blank"><img src="https://storage.letterto.site/assets/logostm.svg" width="120" align="middle" alt="Logo Stm" /></a>
+  <a href="http://pblsmekensa.pages.dev/" target="_blank"><img src="https://storage.letterto.site/assets/logostm.svg?v=2" width="120" align="middle" alt="Logo Stm" /></a>
   &nbsp;&nbsp;&nbsp;
   <a href="http://nestjs.com/" target="_blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" align="middle" alt="Nest Logo" /></a>
 </p>

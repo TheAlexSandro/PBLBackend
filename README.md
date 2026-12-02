@@ -5,7 +5,7 @@
 </p>
 
 # Kontribusi
-Kode sumber untuk backend pblsmekensa, menggunakan NestJS.
+Kode sumber untuk backend <a href="https://pblsmekensa.pages.dev">pblsmekensa</a>, menggunakan NestJS.
 
 ## Petunjuk
 Sebelum memulai, Anda harus menyiapkan hal berikut:
@@ -38,8 +38,8 @@ Sebelum memulai coding, ada baiknya untuk memperbarui data di lokal dengan cara:
 - Jalankan <code>git checkout master</code>
 - Lalu <code>git pull origin master</code>
 
-## Deployment
-Sudah selesai codingnya? waktunya deployment!
+## Pull Request
+Sudah selesai codingnya? waktunya pull request!
 - Buat branch Anda sendiri dengan cara <code>git checkout -b [nama-branch]</code>
 - Jalankan <code>git add .</code>
 - Lalu <code>git commit -m [pesan commit]</code>, gunakan commit message yang clear

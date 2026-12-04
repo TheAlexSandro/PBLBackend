@@ -1,10 +1,19 @@
 {
   "name": "pblticketscanner-backend-v2",
-  "version": "0.0.1",
-  "description": "",
-  "author": "",
-  "private": true,
-  "license": "UNLICENSED",
+  "description": "Kode sumber backend pblsmekensa",
+  "version": "2.5.3",
+  "author": "pblsmekensa org",
+  "main": "index.js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pblsmekensa/PBLBackend.git"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/pblsmekensa/PBLBackend/issues"
+  },
+  "homepage": "https://github.com/pblsmekensa/PBLBackend#readme",
   "scripts": {
     "build": "nest build",
     "deploy": "nest deploy",
@@ -14,11 +23,6 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
     "lint": "oxlint --type-aware src/ test/",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
-    "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch",
-    "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
-    "test:debug": "node --inspect-brk --experimental-vm-modules -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "contract:emit": "prisma contract emit"
   },
   "dependencies": {

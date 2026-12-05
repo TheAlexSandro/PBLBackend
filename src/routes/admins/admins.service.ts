@@ -1,12 +1,29 @@
 import { Injectable, Inject, Logger, HttpStatus } from '@nestjs/common';
-import type { Response } from 'express';
-import { and, count, desc, eq, ilike, isNotNull, or, sql } from 'drizzle-orm';
+import type { Response, Request } from 'express';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  isNotNull,
+  or,
+  sql,
+  gt,
+} from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { Utils } from '../../utils/Utils';
 import { DB } from '../../database/database.provider';
 import type { Database } from '../../database/database.provider';
-import { ticket, scanLog, config } from '../../database/drizzle/schema';
+import {
+  ticket,
+  scanLog,
+  config,
+  session,
+  user,
+} from '../../database/drizzle/schema';
 import { toCallback, Callback } from '../../types/types.dto';
+import { Password } from '../../utils/Password';
 
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
@@ -367,6 +384,102 @@ export class AdminService {
                 });
               },
             );
+          },
+        );
+      },
+    );
+  }
+
+  changePassword(
+    res: Response,
+    req: Request,
+    username: string,
+    password: string,
+  ): void {
+    this.checkInfoLog(req, (err, logInfo) => {
+      if (err) return this.fail(res, err);
+      if (!logInfo) {
+        return Utils.response(
+          res,
+          HttpStatus.UNAUTHORIZED,
+          false,
+          'Belum login atau sesi sudah berakhir',
+          'UNAUTHORIZED',
+        );
+      }
+
+      if (
+        !Utils.checkPermissions(
+          logInfo['specific_permissions'],
+          'change_password',
+        )
+      ) {
+        return Utils.response(
+          res,
+          HttpStatus.FORBIDDEN,
+          false,
+          'Anda tidak diizinkan untuk melakukan ini',
+          'FORBIDDEN',
+        );
+      }
+
+      Password.hash(password, (hashErr, hashResult) => {
+        if (hashErr) return this.fail(res, hashErr);
+
+        toCallback(
+          this.db
+            .update(user)
+            .set({ password: hashResult })
+            .where(eq(user.username, username))
+            .returning({ username: user.username }),
+          (dbErr, r) => {
+            if (dbErr) return this.fail(res, dbErr);
+            if (!r?.length) {
+              return Utils.response(
+                res,
+                HttpStatus.NOT_FOUND,
+                false,
+                'User tidak ditemukan',
+                'NOT_FOUND',
+              );
+            }
+            return Utils.response(res, HttpStatus.OK, true, 'Success!');
+          },
+        );
+      });
+    });
+  }
+
+  private checkInfoLog(req: Request, callback: Callback<boolean | any>): void {
+    const sessionId = Utils.getCookie(req, String(process.env['COOKIE_KEY']));
+    if (!sessionId) return callback(null, false);
+
+    toCallback(
+      this.db
+        .select({ id: session.id, username: session.username })
+        .from(session)
+        .where(
+          and(
+            eq(session.id, sessionId!),
+            gt(session.expiredAt, new Date().toISOString()),
+            eq(session.key, String(process.env['COOKIE_KEY'])),
+          ),
+        )
+        .limit(1),
+      (err, r) => {
+        if (err || !r?.length) return callback(err, false);
+        toCallback(
+          this.db
+            .select({
+              username: user.username,
+              specific_permissions: user.specific_permissions,
+            })
+            .from(user)
+            .where(eq(user.username, String(r[0].username)))
+            .limit(1),
+          (err, info) => {
+            if (err || !info?.length) return callback(err, false);
+            return callback(null, info[0]);
           },
         );
       },

@@ -1,5 +1,14 @@
-import { Controller, Get, Query, Res, UseGuards, Post } from '@nestjs/common';
-import type { Response } from 'express';
+import {
+  Controller,
+  Get,
+  Query,
+  Res,
+  UseGuards,
+  Post,
+  Req,
+  Body,
+} from '@nestjs/common';
+import type { Response, Request } from 'express';
 import { AdminService } from './admins.service';
 import { AuthGuard } from '../../filters/auth.guard';
 
@@ -49,7 +58,17 @@ export class AdminController {
     @Query('year') year?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
-  ) {
+  ): void {
     return this.adminService.searchTickets(res, q, type, year, page, limit);
+  }
+
+  @Post('changePassword')
+  changePassword(
+    @Req() req: Request,
+    @Res() res: Response,
+    @Body('username') username: string,
+    @Body('password') password: string,
+  ): void {
+    return this.adminService.changePassword(res, req, username, password);
   }
 }

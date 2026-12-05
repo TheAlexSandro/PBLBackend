@@ -4,8 +4,9 @@ import { Utils } from '../../utils/Utils';
 import { DB } from '../../database/database.provider';
 import type { Database } from '../../database/database.provider';
 import { session, user } from '../../database/drizzle/schema';
-import { toCallback } from '../../types/types.dto';
+import { toCallback, Callback } from '../../types/types.dto';
 import { eq, lt, and, gt, or } from 'drizzle-orm';
+import { Password } from '../../utils/Password';
 
 const maxAge = Number(process.env['COOKIE_MAXAGE']);
 
@@ -15,8 +16,28 @@ export class AuthService {
 
   constructor(@Inject(DB) private readonly db: Database) {}
 
-  isLoggedIn(res: Response) {
-    return Utils.response(res, HttpStatus.OK, true, 'Success!');
+  isLoggedIn(req: Request, res: Response) {
+    this.checkInfoLog(req, (err, logInfo) => {
+      if (err) return this.fail(res, err);
+      if (!logInfo) {
+        return Utils.response(
+          res,
+          HttpStatus.UNAUTHORIZED,
+          false,
+          'Belum login atau sesi sudah berakhir',
+          'UNAUTHORIZED',
+        );
+      }
+
+      const perm = String(logInfo['specific_permissions']);
+      const spl = perm !== '-' ? perm.split(',') : [];
+      return Utils.response(res, HttpStatus.OK, true, 'Success!', null, {
+        'user.Info': {
+          username: logInfo['username'],
+          specific_permissions: spl,
+        },
+      });
+    });
   }
 
   signIn(res: Response, username: string, pwd: string) {
@@ -32,53 +53,57 @@ export class AuthService {
 
     toCallback(
       this.db
-        .select({ username: user.username })
+        .select({ username: user.username, password: user.password })
         .from(user)
-        .where(and(eq(user.username, username), eq(user.password, pwd))),
+        .where(eq(user.username, username)),
       (err, rows) => {
-        if (err) return this.fail(res, err);
-        if (!rows || !rows.length)
-          return Utils.response(
-            res,
-            HttpStatus.UNAUTHORIZED,
-            false,
-            'Username atau kata sandi tidak valid',
-            'UNAUTHORIZED',
-          );
-
-        const logId = Utils.generateID(100);
-        const now = Date.now();
-        const nowIso = new Date(now).toISOString();
-
-        toCallback(
-          this.db.delete(session).where(lt(session.expiredAt, nowIso)),
-          (err) => {
-            if (err) return this.fail(res, err);
-
-            toCallback(
-              this.db.insert(session).values({
-                id: logId,
-                loginAt: nowIso,
-                expiredAt: new Date(now + maxAge).toISOString(),
-                key: String(process.env['COOKIE_KEY']),
-              }),
-              (err) => {
-                if (err) return this.fail(res, err);
-
-                res.cookie(String(process.env['COOKIE_KEY']), logId, {
-                  ...this.cookieOptions(
-                    String(process.env['COOKIE_SAMESITE']) as
-                      'lax' | 'strict' | 'none',
-                    String(process.env['ENV']) !== 'dev',
-                  ),
-                  maxAge,
-                });
-
-                return Utils.response(res, HttpStatus.OK, true, 'Success!');
-              },
+        if (err || !rows?.length) return this.fail(res, err);
+        Password.verify(String(rows[0].password), pwd, (err, verifyResult) => {
+          if (!verifyResult) {
+            return Utils.response(
+              res,
+              HttpStatus.UNAUTHORIZED,
+              false,
+              'Invalid password',
+              'INVALID_PASSWORD',
             );
-          },
-        );
+          }
+
+          const logId = Utils.generateID(100);
+          const now = Date.now();
+          const nowIso = new Date(now).toISOString();
+
+          toCallback(
+            this.db.delete(session).where(lt(session.expiredAt, nowIso)),
+            (err) => {
+              if (err) return this.fail(res, err);
+
+              toCallback(
+                this.db.insert(session).values({
+                  id: logId,
+                  loginAt: nowIso,
+                  expiredAt: new Date(now + maxAge).toISOString(),
+                  key: String(process.env['COOKIE_KEY']),
+                  username: rows[0].username,
+                }),
+                (err) => {
+                  if (err) return this.fail(res, err);
+
+                  res.cookie(String(process.env['COOKIE_KEY']), logId, {
+                    ...this.cookieOptions(
+                      String(process.env['COOKIE_SAMESITE']) as
+                        'lax' | 'strict' | 'none',
+                      String(process.env['ENV']) !== 'dev',
+                    ),
+                    maxAge,
+                  });
+
+                  return Utils.response(res, HttpStatus.OK, true, 'Success!');
+                },
+              );
+            },
+          );
+        });
       },
     );
   }
@@ -180,6 +205,42 @@ export class AuthService {
       path: '/',
       ...(useDomain ? { domain: String(process.env['COOKIE_DOMAIN']) } : {}),
     };
+  }
+
+  private checkInfoLog(req: Request, callback: Callback<boolean | any>): void {
+    const sessionId = Utils.getCookie(req, String(process.env['COOKIE_KEY']));
+    if (!sessionId) return callback(null, false);
+
+    toCallback(
+      this.db
+        .select({ id: session.id, username: session.username })
+        .from(session)
+        .where(
+          and(
+            eq(session.id, sessionId!),
+            gt(session.expiredAt, new Date().toISOString()),
+            eq(session.key, String(process.env['COOKIE_KEY'])),
+          ),
+        )
+        .limit(1),
+      (err, r) => {
+        if (err || !r?.length) return callback(err, false);
+        toCallback(
+          this.db
+            .select({
+              username: user.username,
+              specific_permissions: user.specific_permissions,
+            })
+            .from(user)
+            .where(eq(user.username, String(r[0].username)))
+            .limit(1),
+          (err, info) => {
+            if (err || !info?.length) return callback(err, false);
+            return callback(null, info[0]);
+          },
+        );
+      },
+    );
   }
 
   private fail(res: Response, error: string | null): void {

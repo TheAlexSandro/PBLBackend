@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import { Response } from 'express';
+import type { Request, Response } from 'express';
 
 export class Utils {
   static response(
@@ -43,19 +43,20 @@ export class Utils {
     return result;
   };
 
-  static getCookie(
-    header: string | undefined,
-    name: string,
-  ): string | undefined {
-    if (!header) return undefined;
+  static getCookie(req: Request, cookieKey: string): string | null {
+    if (req.cookies?.[cookieKey])
+      return req.cookies[cookieKey];
+
+    const header = req.headers.cookie;
+    if (!header) return null;
+
     for (const part of header.split(';')) {
-      const idx = part.indexOf('=');
-      if (idx === -1) continue;
-      if (part.slice(0, idx).trim() === name) {
-        return decodeURIComponent(part.slice(idx + 1).trim());
+      const [name, ...rest] = part.trim().split('=');
+      if (name === cookieKey) {
+        return decodeURIComponent(rest.join('='));
       }
     }
-    return undefined;
+    return null;
   }
 
   static getThisYear(): string {
@@ -66,5 +67,13 @@ export class Utils {
     return String(value ?? '')
       .split(',')
       .some((t) => t.trim() === String(year));
+  }
+
+  static checkPermissions(permissions: string, required: string): boolean {
+    const spl = permissions
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    return spl.includes(required);
   }
 }

@@ -11,6 +11,7 @@ import { and, eq, gt } from 'drizzle-orm';
 import { DB } from '../database/database.provider';
 import type { Database } from '../database/database.provider';
 import { session } from '../database/drizzle/schema';
+import { Utils } from '../utils/Utils';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -20,7 +21,7 @@ export class AuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
-    const sessionId = this.getSessionId(req);
+    const sessionId = Utils.getCookie(req, String(process.env['COOKIE_KEY']));
 
     if (!sessionId) this.reject();
 
@@ -44,22 +45,6 @@ export class AuthGuard implements CanActivate {
       this.logger.error(err instanceof Error ? err.message : String(err));
       this.reject();
     }
-  }
-
-  private getSessionId(req: Request): string | null {
-    if (req.cookies?.[String(process.env['COOKIE_KEY'])])
-      return req.cookies[String(process.env['COOKIE_KEY'])];
-
-    const header = req.headers.cookie;
-    if (!header) return null;
-
-    for (const part of header.split(';')) {
-      const [name, ...rest] = part.trim().split('=');
-      if (name === String(process.env['COOKIE_KEY'])) {
-        return decodeURIComponent(rest.join('='));
-      }
-    }
-    return null;
   }
 
   private reject(): never {
